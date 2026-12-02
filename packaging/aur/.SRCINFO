@@ -12,6 +12,6 @@ pkgbase = epos-gsx1000-dkms
 	depends = tar
 	depends = xz
 	source = https://github.com/Aladex/epos-gsx/archive/v0.1.2/epos-gsx-0.1.2.tar.gz
-	sha256sums = SKIP
+	sha256sums = f2419a29ec9233ef2e262fdd6c7281cbc98d244bd670f99574a6e21768faaa84
 
 pkgname = epos-gsx1000-dkms
