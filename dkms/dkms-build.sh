@@ -27,8 +27,24 @@ src="$CACHE/linux-$KVER/sound/usb"
 if [ ! -d "$src" ]; then
     tarball="$CACHE/linux-$KVER.tar.xz"
     if [ ! -f "$tarball" ]; then
-        curl -sSfL -o "$tarball.part" "https://cdn.kernel.org/pub/linux/kernel/v$KMAJ.x/linux-$KVER.tar.xz"
-        mv "$tarball.part" "$tarball"
+        # The kernel update hook is the only unattended chance to build, so a
+        # transient network error must not cost a whole kernel release: retry,
+        # then fall back to the second kernel.org frontend.
+        path="pub/linux/kernel/v$KMAJ.x/linux-$KVER.tar.xz"
+        for host in cdn.kernel.org mirrors.edge.kernel.org; do
+            if curl -sSfL --connect-timeout 15 --retry 4 --retry-delay 5 \
+                    --retry-all-errors -o "$tarball.part" "https://$host/$path"; then
+                mv "$tarball.part" "$tarball"
+                break
+            fi
+            echo "dkms-build.sh: download from $host failed" >&2
+        done
+        if [ ! -f "$tarball" ]; then
+            rm -f "$tarball.part"
+            echo "dkms-build.sh: could not download linux-$KVER sources;" \
+                 "rerun: dkms install epos-gsx1000/<version> -k $KREL" >&2
+            exit 1
+        fi
     fi
     tar -C "$CACHE" -xf "$tarball" "linux-$KVER/sound/usb"
     # Only the sound/usb subtree is needed; drop the large tarball afterwards
