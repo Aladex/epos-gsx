@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# The patched driver gives the GSX 1000 v2 volume a dB scale. PipeWire would
+# then map the desktop volume through its dB curve and the device display
+# would no longer show the desktop percent. Map it linearly instead.
+SUBSYSTEM=="sound", ACTION=="change", KERNEL=="card*", ATTRS{idVendor}=="1395", ATTRS{idProduct}=="00b1", ENV{ACP_IGNORE_DB}="1"

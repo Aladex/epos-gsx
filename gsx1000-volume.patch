@@ -13,21 +13,21 @@
  static const struct usbmix_ctl_map usbmix_ctl_maps[] = {
  	{
  		.id = USB_ID(0x041e, 0x3000),
-@@ -773,6 +779,11 @@
+@@ -772,6 +778,11 @@
+ 		.id = USB_ID(0x1532, 0x0552),
  		.map = razer_barracuda_x_2_4_map,
  	},
- 	{
++	{
 +		/* EPOS GSX 1000 v2 */
 +		.id = USB_ID(0x1395, 0x00b1),
 +		.map = epos_gsx1000_map,
 +	},
-+	{
+ 	{
  		/* Sennheiser Communications Headset [PC 8] */
  		.id = USB_ID(0x1395, 0x0025),
- 		.map = sennheiser_pc8_map,
 --- a/sound/usb/mixer_quirks.c
 +++ b/sound/usb/mixer_quirks.c
-@@ -4418,6 +4418,358 @@
+@@ -4418,6 +4418,376 @@
  	return 0;
  }
  
@@ -40,9 +40,7 @@
 + * descriptor claims 1 dB resolution, but Windows writes fractional dB values,
 + * so a 1 dB grid never lands on the value the device expects.
 + *
-+ * Replace the FU 12 volume with a 0..100 control on the Windows scale.  The
-+ * control has no dB TLV, so user space maps its volume linearly to these
-+ * steps and the number on the device matches the desktop volume percent.
++ * Replace the FU 12 volume with a 0..100 control on the Windows scale.
 + */
 +#define SND_GSX1000_CTRL_IFNUM	3
 +#define SND_GSX1000_FU_ID	12
@@ -63,6 +61,23 @@
 +	-406, -364, -321, -280, -238, -198, -157, -117, -78, -38,
 +	0,
 +};
++
++/*
++ * dB scale of the table above, a piecewise fit within 0.13 dB.  alsa-lib
++ * limits a DB_RANGE to 256 bytes, so it cannot have one item per step.
++ */
++static const DECLARE_TLV_DB_RANGE(snd_gsx1000_vol_tlv,
++	0, 1, TLV_DB_SCALE_ITEM(-7400, 1260, 0),
++	2, 3, TLV_DB_SCALE_ITEM(-5460, 467, 0),
++	4, 6, TLV_DB_SCALE_ITEM(-4624, 266, 0),
++	7, 10, TLV_DB_SCALE_ITEM(-3885, 165, 0),
++	11, 16, TLV_DB_SCALE_ITEM(-3251, 107, 0),
++	17, 24, TLV_DB_SCALE_ITEM(-2627, 72, 0),
++	25, 36, TLV_DB_SCALE_ITEM(-2060, 49, 0),
++	37, 51, TLV_DB_SCALE_ITEM(-1481, 34, 0),
++	52, 73, TLV_DB_SCALE_ITEM(-971, 24, 0),
++	74, 100, TLV_DB_SCALE_ITEM(-442, 17, 0),
++);
 +
 +#define SND_GSX1000_RING_STEP	2	/* one ring detent, as on Windows */
 +
@@ -184,9 +199,12 @@
 +static const struct snd_kcontrol_new snd_gsx1000_vol_control = {
 +	.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
 +	.name = "PCM Playback Volume",
++	.access = SNDRV_CTL_ELEM_ACCESS_READWRITE |
++		  SNDRV_CTL_ELEM_ACCESS_TLV_READ,
 +	.info = snd_gsx1000_vol_info,
 +	.get = snd_gsx1000_vol_get,
 +	.put = snd_gsx1000_vol_put,
++	.tlv = { .p = snd_gsx1000_vol_tlv },
 +};
 +
 +/*
@@ -386,7 +404,7 @@
  int snd_usb_mixer_apply_create_quirk(struct usb_mixer_interface *mixer)
  {
  	int err = 0;
-@@ -4604,6 +4956,9 @@
+@@ -4604,6 +4974,9 @@
  	case USB_ID(0x03f0, 0x0269): /* HP TB Dock G2 */
  		err = hp_dock_mixer_create(mixer);
  		break;

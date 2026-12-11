@@ -157,8 +157,11 @@ The host is not informed about button state and Windows does not react.
 
 ## Implications for the quirk
 
-1. Expose one 0..100 control without a dB TLV, so user space maps its percent
-   linearly onto the steps and the device shows the same number as the desktop.
+1. Expose one 0..100 control with a dB TLV fitted to the table (a DB_RANGE of
+   10 segments, within 0.13 dB; alsa-lib accepts at most 256 bytes). PipeWire
+   maps such a control through its dB curve, so the desktop percent differs
+   from the number on the device (50 on the device is 67 %) unless it is told
+   to ignore the dB scale for this card (`ACP_IGNORE_DB=1` in udev).
 2. On every change write the table value to ch1 and ch2 of FU 12; leave ch0 alone.
 3. Treat `Vol+`/`Vol-` from this device's HID interface as "step by 2 %", apply it
    in the driver, and swallow the event so the desktop does not apply its own

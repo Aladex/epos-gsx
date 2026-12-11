@@ -34,7 +34,11 @@ interface** in the driver (+-2 %, swallowed before evdev).
 
 Linux 7.x (`BUILD_EXCLUSIVE_KERNEL="^7\."`; 6.x is skipped on purpose),
 `dkms`, `curl`, `patch`, `tar`, `xz`, kernel headers for the running kernel,
-and PipeWire or PulseAudio (anything that maps a TLV-less control linearly).
+and PipeWire. The package installs a udev rule
+(`91-epos-gsx1000-v2-ignore-db.rules`, `ENV{ACP_IGNORE_DB}="1"`) so PipeWire maps
+the volume linearly and the device shows the desktop percent; without it the
+control still works, but PipeWire uses the dB scale and 50 % on the desktop
+shows as 30 on the device.
 
 ## Install
 
@@ -81,7 +85,7 @@ overrides the in-tree one.
 
 ## Optional: `system/` extras
 
-Three optional files, not installed by the AUR package; the quirk does not
+Apart from the udev rule, three optional files, not installed by the AUR package; the quirk does not
 depend on them, and whether the stock configuration is sufficient **has not
 been verified**. A WirePlumber rule and an ACP profile set (`51-epos-gsx1000-v2.conf`,
 `epos-gsx1000-v2.conf`) exposing the game output as 7.1 plus mono chat (which
@@ -106,8 +110,9 @@ the decoding), and the numbers the device shows at 0, 50 and 100 %.
 - `tests/run.sh` (`bash tests/run.sh`): the volume table in the patch is
   reproduced by `tools/gen_table.py` from the captures, `.SRCINFO` matches the
   `PKGBUILD`, and the package installs exactly the three files under
-  `/usr/src/epos-gsx1000-$pkgver/`.
-- `system/`: optional extras, see above.
+  `/usr/src/epos-gsx1000-$pkgver/`, the fetch hook and the udev rule.
+- `system/91-epos-gsx1000-v2-ignore-db.rules`: installed by the package, see
+  Requirements. The other files in `system/` are optional extras, see above.
 
 ## License
 

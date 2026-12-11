@@ -9,12 +9,13 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 NAME=epos-gsx1000
 VERSION=$(cat "$ROOT/VERSION")
 HOOK=/etc/pacman.d/hooks/69-epos-gsx1000-fetch.hook
+RULE=/etc/udev/rules.d/91-epos-gsx1000-v2-ignore-db.rules
 
 for old in $(dkms status -m "$NAME" 2>/dev/null | grep -oE "^$NAME/[^,:]+" | sort -u); do
     sudo dkms remove "$old" --all
 done
 if [ "${1:-}" = "--remove" ]; then
-    sudo rm -f "$HOOK"
+    sudo rm -f "$HOOK" "$RULE"
     exit 0
 fi
 
@@ -30,6 +31,10 @@ if command -v vercmp >/dev/null && [ "$(vercmp "$(pacman -Q pacman | cut -d' ' -
     sudo install -d "$(dirname "$HOOK")"
     sed "s/@VERSION@/$VERSION/" "$ROOT/dkms/69-epos-gsx1000-fetch.hook" | sudo tee "$HOOK" >/dev/null
 fi
+
+# PipeWire maps the volume linearly, so the device display shows the desktop percent
+sudo install -m644 "$ROOT/system/91-epos-gsx1000-v2-ignore-db.rules" "$RULE"
+sudo udevadm control --reload 2>/dev/null || true
 
 sudo dkms install "$NAME/$VERSION" -k "$(uname -r)"
 dkms status -m "$NAME"

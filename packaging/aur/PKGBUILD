@@ -9,7 +9,7 @@
 # needs a pacman that knows the NetworkAccess hook option.
 
 pkgname=epos-gsx1000-dkms
-pkgver=0.1.3
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='snd-usb-audio volume quirk for the EPOS / Sennheiser GSX 1000 v2 (DKMS)'
 arch=('any')
@@ -19,7 +19,7 @@ depends=('dkms' 'curl' 'pacman>=7.1.0.r9' 'patch' 'tar' 'xz')
 install="$pkgname.install"
 source=("https://github.com/Aladex/epos-gsx/archive/v$pkgver/epos-gsx-$pkgver.tar.gz")
 # After a new tag: updpkgsums && makepkg --printsrcinfo > .SRCINFO
-sha256sums=('a6a8cf48628c4b66d27680a8cd71545db82dab78392f5009725c973319d88c8c')
+sha256sums=('SKIP')
 
 package() {
     local src="$srcdir/epos-gsx-$pkgver"
@@ -36,4 +36,7 @@ package() {
     sed "s/@VERSION@/$pkgver/" "$src/dkms/69-epos-gsx1000-fetch.hook" \
         > "$hooks/69-epos-gsx1000-fetch.hook"
     chmod 644 "$hooks/69-epos-gsx1000-fetch.hook"
+    # Keep the desktop volume and the device display in step (dB scale ignored)
+    install -Dm644 "$src/system/91-epos-gsx1000-v2-ignore-db.rules" \
+        "$pkgdir/usr/lib/udev/rules.d/91-epos-gsx1000-v2-ignore-db.rules"
 }

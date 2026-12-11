@@ -168,7 +168,7 @@ if [ ! -f "$AUR/PKGBUILD" ] || [ ! -f "$AUR/.SRCINFO" ]; then
 elif ! command -v makepkg > /dev/null 2>&1; then
     skipped ".SRCINFO matches makepkg --printsrcinfo" "makepkg is not installed"
     skipped ".SRCINFO mutation: an edited field makes the comparison report a mismatch" "makepkg is not installed"
-    skipped "AUR: package file list is exactly the fetch hook and the three files under /usr/src/epos-gsx1000-\$pkgver/" "makepkg is not installed"
+    skipped "AUR: package file list is exactly the fetch hook, the udev rule and the three files under /usr/src/epos-gsx1000-\$pkgver/" "makepkg is not installed"
     skipped "AUR mutation: an extra packaged file is detected" "makepkg is not installed"
 else
     ver=$(cat VERSION)
@@ -194,7 +194,7 @@ else
     # pkglist_matches <pkgbuild-dir> <out-dir>: build the package from a tarball of the
     # working tree with the PKGBUILD of <pkgbuild-dir>, then compare its file list with
     # the expected one. 0 equal, 1 differ, 2 the build failed or no package was produced.
-    # The file list is exactly the three files and the fetch hook, plus the package metadata makepkg adds.
+    # The file list is exactly the three files, the fetch hook and the udev rule, plus the package metadata makepkg adds.
     cat > "$TMP/pkglist.want" <<EOF
 .BUILDINFO
 .INSTALL
@@ -210,6 +210,10 @@ usr/src/epos-gsx1000-$ver
 usr/src/epos-gsx1000-$ver/dkms-build.sh
 usr/src/epos-gsx1000-$ver/dkms.conf
 usr/src/epos-gsx1000-$ver/gsx1000-volume.patch
+usr/lib
+usr/lib/udev
+usr/lib/udev/rules.d
+usr/lib/udev/rules.d/91-epos-gsx1000-v2-ignore-db.rules
 EOF
     LC_ALL=C sort -o "$TMP/pkglist.want" "$TMP/pkglist.want"
     pkglist_matches() {
@@ -226,9 +230,9 @@ EOF
     rm -rf "$TMP/pkgbuild"
     pkglist_matches "$AUR" "$TMP/pkgbuild"; rc=$?
     case $rc in
-        0) ok "AUR: package file list is exactly the fetch hook and the three files under /usr/src/epos-gsx1000-$ver/" ;;
-        2) ko "AUR: package file list is exactly the fetch hook and the three files under /usr/src/epos-gsx1000-$ver/" "the build failed: $(tail -3 "$TMP/pkgbuild.build.log" | tr '\n' '|')" ;;
-        *) ko "AUR: package file list is exactly the fetch hook and the three files under /usr/src/epos-gsx1000-$ver/" "$(head -8 "$TMP/pkgbuild.list.diff" | tr '\n' '|')" ;;
+        0) ok "AUR: package file list is exactly the fetch hook, the udev rule and the three files under /usr/src/epos-gsx1000-$ver/" ;;
+        2) ko "AUR: package file list is exactly the fetch hook, the udev rule and the three files under /usr/src/epos-gsx1000-$ver/" "the build failed: $(tail -3 "$TMP/pkgbuild.build.log" | tr '\n' '|')" ;;
+        *) ko "AUR: package file list is exactly the fetch hook, the udev rule and the three files under /usr/src/epos-gsx1000-$ver/" "$(head -8 "$TMP/pkgbuild.list.diff" | tr '\n' '|')" ;;
     esac
 
     # ---- mutation of property 2: a temp copy of the PKGBUILD with a changed pkgrel.
