@@ -1,6 +1,6 @@
 pkgbase = epos-gsx1000-dkms
 	pkgdesc = snd-usb-audio volume quirk for the EPOS / Sennheiser GSX 1000 v2 (DKMS)
-	pkgver = 0.2.0
+	pkgver = 0.2.1
 	pkgrel = 1
 	url = https://github.com/Aladex/epos-gsx
 	install = epos-gsx1000-dkms.install
@@ -12,7 +12,7 @@ pkgbase = epos-gsx1000-dkms
 	depends = patch
 	depends = tar
 	depends = xz
-	source = https://github.com/Aladex/epos-gsx/archive/v0.2.0/epos-gsx-0.2.0.tar.gz
-	sha256sums = e44fd52905cd8ea1273d9f05494d199358ac2ec51ca48af1e6303f1f1838be63
+	source = https://github.com/Aladex/epos-gsx/archive/v0.2.1/epos-gsx-0.2.1.tar.gz
+	sha256sums = SKIP
 
 pkgname = epos-gsx1000-dkms

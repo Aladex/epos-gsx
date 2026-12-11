@@ -27,7 +27,7 @@
  		.id = USB_ID(0x1395, 0x0025),
 --- a/sound/usb/mixer_quirks.c
 +++ b/sound/usb/mixer_quirks.c
-@@ -4418,6 +4418,376 @@
+@@ -4418,6 +4418,379 @@
  	return 0;
  }
  
@@ -85,6 +85,7 @@
 +	struct usb_mixer_elem_list list;	/* kctl private data */
 +	struct mutex lock;			/* serializes value and USB writes */
 +	unsigned int value;			/* 0..SND_GSX1000_VOL_STEPS */
++	bool synced;				/* the device holds value */
 +	struct work_struct ring_work;
 +	atomic_t ring_delta;
 +	struct input_handler ih;
@@ -99,7 +100,7 @@
 + * the lock reference may autoresume the device, and resume calls
 + * snd_gsx1000_vol_resume(), which takes vol->lock.
 + */
-+static int snd_gsx1000_vol_write(struct snd_gsx1000_vol *vol)
++static int snd_gsx1000_vol_write(struct snd_gsx1000_vol *vol, unsigned int value)
 +{
 +	struct snd_usb_audio *chip = vol->list.mixer->chip;
 +	__le16 buf;
@@ -109,7 +110,9 @@
 +	 * Windows writes the same value to channels 1 and 2 and leaves the
 +	 * master channel alone, so expose a single value and do the same.
 +	 */
-+	buf = cpu_to_le16((u16)snd_gsx1000_vol_table[vol->value]);
++	buf = cpu_to_le16((u16)snd_gsx1000_vol_table[value]);
++	/* A failed write may leave one channel changed; write both next time */
++	vol->synced = false;
 +	for (ch = 0; ch < 2; ch++) {
 +		err = snd_usb_ctl_msg(chip->dev, usb_sndctrlpipe(chip->dev, 0),
 +				      UAC_SET_CUR,
@@ -120,25 +123,25 @@
 +		if (err < 0)
 +			return err;
 +	}
++	vol->synced = true;
 +	return 0;
 +}
 +
 +/* Returns 1 if the value changed, 0 if not, or a negative error */
 +static int __snd_gsx1000_vol_set(struct snd_gsx1000_vol *vol, unsigned int value)
 +{
-+	unsigned int old;
 +	int err;
 +
 +	lockdep_assert_held(&vol->lock);
++	if (value == vol->value && vol->synced)
++		return 0;
++	err = snd_gsx1000_vol_write(vol, value);
++	if (err < 0)
++		return err;
 +	if (value == vol->value)
 +		return 0;
-+	old = vol->value;
-+	vol->value = value;
-+	err = snd_gsx1000_vol_write(vol);
-+	if (err < 0) {
-+		vol->value = old;
-+		return err;
-+	}
++	/* snd_gsx1000_vol_get() reads it without vol->lock */
++	WRITE_ONCE(vol->value, value);
 +	return 1;
 +}
 +
@@ -193,7 +196,7 @@
 +		return pm.err;
 +
 +	guard(mutex)(&vol->lock);
-+	return snd_gsx1000_vol_write(vol);
++	return snd_gsx1000_vol_write(vol, vol->value);
 +}
 +
 +static const struct snd_kcontrol_new snd_gsx1000_vol_control = {
@@ -404,7 +407,7 @@
  int snd_usb_mixer_apply_create_quirk(struct usb_mixer_interface *mixer)
  {
  	int err = 0;
-@@ -4604,6 +4974,9 @@
+@@ -4604,6 +4977,9 @@
  	case USB_ID(0x03f0, 0x0269): /* HP TB Dock G2 */
  		err = hp_dock_mixer_create(mixer);
  		break;
