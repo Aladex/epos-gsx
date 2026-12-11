@@ -8,11 +8,15 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 NAME=epos-gsx1000
 VERSION=$(cat "$ROOT/VERSION")
+HOOK=/etc/pacman.d/hooks/69-epos-gsx1000-fetch.hook
 
 for old in $(dkms status -m "$NAME" 2>/dev/null | grep -oE "^$NAME/[^,:]+" | sort -u); do
     sudo dkms remove "$old" --all
 done
-[ "${1:-}" = "--remove" ] && exit 0
+if [ "${1:-}" = "--remove" ]; then
+    sudo rm -f "$HOOK"
+    exit 0
+fi
 
 dest=/usr/src/$NAME-$VERSION
 sudo rm -rf "$dest"
@@ -20,6 +24,12 @@ sudo install -d "$dest"
 sudo install -m644 "$ROOT/gsx1000-volume.patch" "$dest/"
 sudo install -m755 "$ROOT/dkms/dkms-build.sh" "$dest/"
 sed "s/@VERSION@/$VERSION/" "$ROOT/dkms/dkms.conf" | sudo tee "$dest/dkms.conf" >/dev/null
+
+# pacman runs the DKMS hook offline; this one downloads the sources before it
+if command -v vercmp >/dev/null && [ "$(vercmp "$(pacman -Q pacman | cut -d' ' -f2)" 7.1.0.r9)" -ge 0 ]; then
+    sudo install -d "$(dirname "$HOOK")"
+    sed "s/@VERSION@/$VERSION/" "$ROOT/dkms/69-epos-gsx1000-fetch.hook" | sudo tee "$HOOK" >/dev/null
+fi
 
 sudo dkms install "$NAME/$VERSION" -k "$(uname -r)"
 dkms status -m "$NAME"

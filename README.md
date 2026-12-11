@@ -60,7 +60,9 @@ also works: `sudo modprobe -r snd_usb_audio && sudo modprobe snd_usb_audio`.
 `dkms/dkms-build.sh` derives the kernel version from the running release,
 downloads the full `linux-<ver>.tar.xz` (about 150 MB) from `cdn.kernel.org`,
 keeps only `sound/usb` (about 2 MB) in `/var/cache/epos-gsx1000` and drops the
-tarball, so each new kernel version downloads its tarball once. It applies the
+tarball, so each new kernel version downloads its tarball once. pacman runs
+hooks without network access, so `69-epos-gsx1000-fetch.hook` (the only one with
+`NetworkAccess = allowed`) does this just before the DKMS hook. The script applies the
 patch and builds `sound/usb` out-of-tree with the kernel's own config; the
 module lands in `/lib/modules/<kernel>/updates/dkms/snd-usb-audio.ko` and
 overrides the in-tree one.

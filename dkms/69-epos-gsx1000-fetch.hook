@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# pacman runs hooks without network access, so the build started by
+# 70-dkms-install.hook cannot download the kernel sources. This hook runs right
+# before it and only fills the source cache; the build itself stays offline.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/lib/modules/*/build/include/
+Target = usr/lib/modules/*/modules.alias
+Target = usr/src/epos-gsx1000-*/dkms.conf
+
+[Action]
+Description = Fetching kernel sources for epos-gsx1000...
+When = PostTransaction
+Exec = /usr/src/epos-gsx1000-@VERSION@/dkms-build.sh --fetch-all
+NetworkAccess = allowed
