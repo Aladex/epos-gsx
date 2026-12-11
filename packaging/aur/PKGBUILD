@@ -9,7 +9,7 @@
 # needs a pacman that knows the NetworkAccess hook option.
 
 pkgname=epos-gsx1000-dkms
-pkgver=0.2.1
+pkgver=0.2.2
 pkgrel=1
 pkgdesc='snd-usb-audio volume quirk for the EPOS / Sennheiser GSX 1000 v2 (DKMS)'
 arch=('any')
@@ -19,7 +19,7 @@ depends=('dkms' 'curl' 'pacman>=7.1.0.r9' 'patch' 'tar' 'xz')
 install="$pkgname.install"
 source=("https://github.com/Aladex/epos-gsx/archive/v$pkgver/epos-gsx-$pkgver.tar.gz")
 # After a new tag: updpkgsums && makepkg --printsrcinfo > .SRCINFO
-sha256sums=('f34c40a305ef81e260963b21bb8d9330ad59004ec714502313c6e3b62dc41ce1')
+sha256sums=('SKIP')
 
 package() {
     local src="$srcdir/epos-gsx-$pkgver"

@@ -27,7 +27,7 @@
  		.id = USB_ID(0x1395, 0x0025),
 --- a/sound/usb/mixer_quirks.c
 +++ b/sound/usb/mixer_quirks.c
-@@ -4418,6 +4418,379 @@
+@@ -4418,6 +4418,419 @@
  	return 0;
  }
  
@@ -220,14 +220,26 @@
 +{
 +	struct snd_gsx1000_vol *vol =
 +		container_of(work, struct snd_gsx1000_vol, ring_work);
++	struct snd_usb_audio *chip = vol->list.mixer->chip;
 +	int delta = atomic_xchg(&vol->ring_delta, 0);
-+	int value, changed;
++	struct usb_interface *intf;
++	int value, changed, err;
 +
-+	if (!delta)
++	if (!delta || atomic_read(&chip->shutdown))
 +		return;
 +
-+	CLASS(snd_usb_lock, pm)(vol->list.mixer->chip);
-+	if (pm.err < 0)
++	/*
++	 * Keep the device awake through its own control interface instead of
++	 * snd_usb_lock: this work is not synchronized with probe and resume,
++	 * which raise chip->active without taking runtime PM references, so
++	 * snd_usb_autoresume() could pair with a put it never got.  Removal
++	 * cancels the work before the mixer goes away.
++	 */
++	intf = usb_ifnum_to_if(chip->dev, SND_GSX1000_CTRL_IFNUM);
++	if (!intf)
++		return;
++	err = usb_autopm_get_interface(intf);
++	if (err < 0)
 +		return;
 +
 +	scoped_guard(mutex, &vol->lock) {
@@ -235,9 +247,11 @@
 +				0, SND_GSX1000_VOL_STEPS);
 +		changed = __snd_gsx1000_vol_set(vol, value);
 +	}
++	usb_autopm_put_interface(intf);
++
 +	if (changed > 0)
-+		snd_ctl_notify(vol->list.mixer->chip->card,
-+			       SNDRV_CTL_EVENT_MASK_VALUE, &vol->list.kctl->id);
++		snd_ctl_notify(chip->card, SNDRV_CTL_EVENT_MASK_VALUE,
++			       &vol->list.kctl->id);
 +}
 +
 +#if IS_REACHABLE(CONFIG_INPUT)
@@ -255,7 +269,8 @@
 +	/* Act on presses only; swallow releases and repeats as well */
 +	if (value == 1) {
 +		atomic_add(code == KEY_VOLUMEUP ? 1 : -1, &vol->ring_delta);
-+		schedule_work(&vol->ring_work);
++		/* Freezable, so it does not run across system suspend/resume */
++		queue_work(system_freezable_wq, &vol->ring_work);
 +	}
 +	return true;
 +}
@@ -346,15 +361,38 @@
 +static void snd_gsx1000_ih_register(struct snd_gsx1000_vol *vol) {}
 +#endif /* IS_REACHABLE(CONFIG_INPUT) */
 +
++/* Stop handling the ring; safe to call more than once */
++static void snd_gsx1000_ring_stop(struct snd_gsx1000_vol *vol)
++{
++#if IS_REACHABLE(CONFIG_INPUT)
++	if (vol->ih_registered) {
++		input_unregister_handler(&vol->ih);
++		vol->ih_registered = false;
++	}
++#endif
++	cancel_work_sync(&vol->ring_work);
++}
++
++/*
++ * Called on disconnect.  The control, and vol with it, may live on while
++ * user space keeps the card open; stop swallowing the ring keys now.
++ */
++static void snd_gsx1000_mixer_disconnect(struct usb_mixer_interface *mixer)
++{
++	snd_gsx1000_ring_stop(mixer->private_data);
++}
++
 +static void snd_gsx1000_vol_free(struct snd_kcontrol *kctl)
 +{
 +	struct snd_gsx1000_vol *vol = to_gsx1000_vol(snd_kcontrol_chip(kctl));
++	struct usb_mixer_interface *mixer = vol->list.mixer;
 +
-+#if IS_REACHABLE(CONFIG_INPUT)
-+	if (vol->ih_registered)
-+		input_unregister_handler(&vol->ih);
-+#endif
-+	cancel_work_sync(&vol->ring_work);
++	/* The mixer outlives the control; do not let it call back into vol */
++	if (mixer->private_data == vol) {
++		mixer->private_free = NULL;
++		mixer->private_data = NULL;
++	}
++	snd_gsx1000_ring_stop(vol);
 +	mutex_destroy(&vol->lock);
 +	kfree(vol);
 +	kctl->private_data = NULL;
@@ -400,6 +438,8 @@
 +		usb_audio_warn(mixer->chip,
 +			       "GSX 1000: cannot set initial volume: %d\n", err);
 +
++	mixer->private_data = vol;
++	mixer->private_free = snd_gsx1000_mixer_disconnect;
 +	snd_gsx1000_ih_register(vol);
 +	return 0;
 +}
@@ -407,7 +447,7 @@
  int snd_usb_mixer_apply_create_quirk(struct usb_mixer_interface *mixer)
  {
  	int err = 0;
-@@ -4604,6 +4977,9 @@
+@@ -4604,6 +5017,9 @@
  	case USB_ID(0x03f0, 0x0269): /* HP TB Dock G2 */
  		err = hp_dock_mixer_create(mixer);
  		break;
