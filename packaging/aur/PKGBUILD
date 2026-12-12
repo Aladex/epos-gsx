@@ -19,7 +19,7 @@ depends=('dkms' 'curl' 'pacman>=7.1.0.r9' 'patch' 'tar' 'xz')
 install="$pkgname.install"
 source=("https://github.com/Aladex/epos-gsx/archive/v$pkgver/epos-gsx-$pkgver.tar.gz")
 # After a new tag: updpkgsums && makepkg --printsrcinfo > .SRCINFO
-sha256sums=('SKIP')
+sha256sums=('48a61fc6e31b2b4dbe6118feac1760d42ab669a85a0f919755d54d1d369c3e10')
 
 package() {
     local src="$srcdir/epos-gsx-$pkgver"
