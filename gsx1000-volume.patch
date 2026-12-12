@@ -27,7 +27,41 @@
  		.id = USB_ID(0x1395, 0x0025),
 --- a/sound/usb/mixer_quirks.c
 +++ b/sound/usb/mixer_quirks.c
-@@ -4418,6 +4418,419 @@
+@@ -603,9 +603,10 @@
+ 	return false;
+ }
+ 
+-static int snd_dualsense_ih_connect(struct input_handler *handler,
+-				    struct input_dev *dev,
+-				    const struct input_device_id *id)
++/* Generic input handle connect/disconnect for mixer quirks */
++static int snd_usb_ih_connect(struct input_handler *handler,
++			      struct input_dev *dev,
++			      const struct input_device_id *id)
+ {
+ 	struct input_handle *handle;
+ 	int err;
+@@ -635,7 +636,7 @@
+ 	return err;
+ }
+ 
+-static void snd_dualsense_ih_disconnect(struct input_handle *handle)
++static void snd_usb_ih_disconnect(struct input_handle *handle)
+ {
+ 	input_close_device(handle);
+ 	input_unregister_handle(handle);
+@@ -747,8 +748,8 @@
+ 
+ 	mei->ih.event = snd_dualsense_ih_event;
+ 	mei->ih.match = snd_dualsense_ih_match;
+-	mei->ih.connect = snd_dualsense_ih_connect;
+-	mei->ih.disconnect = snd_dualsense_ih_disconnect;
++	mei->ih.connect = snd_usb_ih_connect;
++	mei->ih.disconnect = snd_usb_ih_disconnect;
+ 	mei->ih.start = snd_dualsense_ih_start;
+ 	mei->ih.name = name;
+ 	mei->ih.id_table = mei->id_table;
+@@ -4418,6 +4419,380 @@
  	return 0;
  }
  
@@ -291,45 +325,6 @@
 +	return false;
 +}
 +
-+static int snd_gsx1000_ih_connect(struct input_handler *handler,
-+				  struct input_dev *dev,
-+				  const struct input_device_id *id)
-+{
-+	struct input_handle *handle;
-+	int err;
-+
-+	handle = kzalloc(sizeof(*handle), GFP_KERNEL);
-+	if (!handle)
-+		return -ENOMEM;
-+
-+	handle->dev = dev;
-+	handle->handler = handler;
-+	handle->name = handler->name;
-+
-+	err = input_register_handle(handle);
-+	if (err)
-+		goto err_free;
-+
-+	err = input_open_device(handle);
-+	if (err)
-+		goto err_unregister;
-+
-+	return 0;
-+
-+err_unregister:
-+	input_unregister_handle(handle);
-+err_free:
-+	kfree(handle);
-+	return err;
-+}
-+
-+static void snd_gsx1000_ih_disconnect(struct input_handle *handle)
-+{
-+	input_close_device(handle);
-+	input_unregister_handle(handle);
-+	kfree(handle);
-+}
-+
 +static void snd_gsx1000_ih_register(struct snd_gsx1000_vol *vol)
 +{
 +	struct usb_mixer_interface *mixer = vol->list.mixer;
@@ -345,8 +340,8 @@
 +
 +	vol->ih.filter = snd_gsx1000_ih_filter;
 +	vol->ih.match = snd_gsx1000_ih_match;
-+	vol->ih.connect = snd_gsx1000_ih_connect;
-+	vol->ih.disconnect = snd_gsx1000_ih_disconnect;
++	vol->ih.connect = snd_usb_ih_connect;
++	vol->ih.disconnect = snd_usb_ih_disconnect;
 +	vol->ih.name = "snd-usb-gsx1000-ring";
 +	vol->ih.id_table = vol->id_table;
 +
@@ -447,7 +442,7 @@
  int snd_usb_mixer_apply_create_quirk(struct usb_mixer_interface *mixer)
  {
  	int err = 0;
-@@ -4604,6 +5017,9 @@
+@@ -4604,6 +4979,9 @@
  	case USB_ID(0x03f0, 0x0269): /* HP TB Dock G2 */
  		err = hp_dock_mixer_create(mixer);
  		break;
