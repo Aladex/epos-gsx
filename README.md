@@ -27,8 +27,9 @@ interface** in the driver (+-2 %, swallowed before evdev).
 | Model | USB id | Status |
 |---|---|---|
 | GSX 1000 v2 | `1395:00b1` | supported, firmware 2.13 tested |
+| GSX 1200 PRO | `1395:00a1` | supported, same protocol as the GSX 1000 v2 ([#1](https://github.com/Aladex/epos-gsx/issues/1)) |
 | GSX 1000 v1 | `1395:005e`, `1395:00a0` | not tested, see below |
-| GSX 1200 | `1395:005f`, `1395:00a1` | not tested, see below |
+| GSX 1200 | `1395:005f` | not tested, see below |
 
 ## Requirements
 
@@ -98,7 +99,7 @@ and restart WirePlumber.
 
 ## Other models, layout, tests
 
-For the v1 and GSX 1200 ids above, open an issue with `lsusb -v -d 1395:<id>`
+For the v1 and GSX 1200 (`005f`) ids above, open an issue with `lsusb -v -d 1395:<id>`
 (serial replaced by a placeholder), a USBPcap (or usbmon) capture of a slow ring
 turn in both directions and a slider move (`tools/windows/` does the capture and
 the decoding), and the numbers the device shows at 0, 50 and 100 %.
