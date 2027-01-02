@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
-# pacman runs hooks without network access, so the build started by
-# 70-dkms-install.hook cannot download the kernel sources. This hook runs right
-# before it and only fills the source cache; the build itself stays offline.
+# A pacman that sandboxes hooks runs them without network access, so the build
+# started by 70-dkms-install.hook cannot download the kernel sources. This hook
+# runs right before it and only fills the source cache; the build itself stays
+# offline. The installers drop NetworkAccess where libalpm does not know it
+# (stock Arch), which has no sandbox and would reject the option.
 [Trigger]
 Operation = Install
 Operation = Upgrade

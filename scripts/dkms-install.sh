@@ -26,10 +26,14 @@ sudo install -m644 "$ROOT/gsx1000-volume.patch" "$dest/"
 sudo install -m755 "$ROOT/dkms/dkms-build.sh" "$dest/"
 sed "s/@VERSION@/$VERSION/" "$ROOT/dkms/dkms.conf" | sudo tee "$dest/dkms.conf" >/dev/null
 
-# pacman runs the DKMS hook offline; this one downloads the sources before it
-if command -v vercmp >/dev/null && [ "$(vercmp "$(pacman -Q pacman | cut -d' ' -f2)" 7.1.0.r9)" -ge 0 ]; then
+# A pacman that sandboxes hooks runs the DKMS hook offline; this one downloads the
+# sources before it. Only libalpm builds that know NetworkAccess (e.g. CachyOS)
+# sandbox hooks; stock Arch rejects the option, so drop it there.
+if command -v pacman >/dev/null; then
+    hook_filter=(-e "s/@VERSION@/$VERSION/")
+    grep -qaF NetworkAccess /usr/lib/libalpm.so 2>/dev/null || hook_filter+=(-e '/^NetworkAccess/d')
     sudo install -d "$(dirname "$HOOK")"
-    sed "s/@VERSION@/$VERSION/" "$ROOT/dkms/69-epos-gsx1000-fetch.hook" | sudo tee "$HOOK" >/dev/null
+    sed "${hook_filter[@]}" "$ROOT/dkms/69-epos-gsx1000-fetch.hook" | sudo tee "$HOOK" >/dev/null
 fi
 
 # PipeWire maps the volume linearly, so the device display shows the desktop percent

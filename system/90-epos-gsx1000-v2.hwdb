@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Enable the GSX media keys with the hardware mixer profile.
 evdev:input:b0003v1395p00B1*
+evdev:input:b0003v1395p00A1*
+evdev:input:b0003v1395p005E*
+evdev:input:b0003v1395p00A0*
  KEYBOARD_KEY_c00e9=volumeup
  KEYBOARD_KEY_c00ea=volumedown

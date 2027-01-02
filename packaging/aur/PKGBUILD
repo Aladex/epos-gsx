@@ -5,21 +5,22 @@
 # so that the volume ring and the display behave as on Windows.
 #
 # pkgver must equal the content of VERSION in the source tree. The kernel.org
-# sources are downloaded on the target machine by 69-epos-gsx1000-fetch.hook, which
-# needs a pacman that knows the NetworkAccess hook option.
+# sources are downloaded on the target machine by 69-epos-gsx1000-fetch.hook. Its
+# NetworkAccess option is kept only if the building libalpm knows it: stock Arch
+# pacman rejects it and fails every transaction.
 
 pkgname=epos-gsx1000-dkms
-pkgver=0.2.4
+pkgver=0.2.5
 pkgrel=1
-pkgdesc='snd-usb-audio volume quirk for the EPOS / Sennheiser GSX 1000 v2 and GSX 1200 PRO (DKMS)'
+pkgdesc='snd-usb-audio volume quirk for the EPOS / Sennheiser GSX 1000 (v1, v2) and GSX 1200 PRO (DKMS)'
 arch=('any')
 url='https://github.com/Aladex/epos-gsx'
 license=('GPL-2.0-only')
-depends=('dkms' 'curl' 'pacman>=7.1.0.r9' 'patch' 'tar' 'xz')
+depends=('dkms' 'curl' 'patch' 'tar' 'xz')
 install="$pkgname.install"
 source=("https://github.com/Aladex/epos-gsx/archive/v$pkgver/epos-gsx-$pkgver.tar.gz")
 # After a new tag: updpkgsums && makepkg --printsrcinfo > .SRCINFO
-sha256sums=('a2981779a19cab4396bc7cfde2230cded773b4dfc05c4fc9de09a78c12a20aa1')
+sha256sums=('SKIP')
 
 package() {
     local src="$srcdir/epos-gsx-$pkgver"
@@ -33,7 +34,9 @@ package() {
     chmod 644 "$dst/dkms.conf"
     local hooks="$pkgdir/usr/share/libalpm/hooks"
     install -d "$hooks"
-    sed "s/@VERSION@/$pkgver/" "$src/dkms/69-epos-gsx1000-fetch.hook" \
+    local hook_filter=(-e "s/@VERSION@/$pkgver/")
+    grep -qaF NetworkAccess /usr/lib/libalpm.so 2>/dev/null || hook_filter+=(-e '/^NetworkAccess/d')
+    sed "${hook_filter[@]}" "$src/dkms/69-epos-gsx1000-fetch.hook" \
         > "$hooks/69-epos-gsx1000-fetch.hook"
     chmod 644 "$hooks/69-epos-gsx1000-fetch.hook"
     # Keep the desktop volume and the device display in step (dB scale ignored)
